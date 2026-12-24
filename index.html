@@ -19,7 +19,6 @@
       --accent-soft: #fdebe6;
       --blue: #3b7ea1;
       --green: #3f8f6b;
-      --gold: #e6a82e;
     }
 
     * {
@@ -235,6 +234,19 @@
       color: var(--muted);
     }
 
+    .stroke-guide {
+      margin: 10px auto 0;
+      max-width: 560px;
+      background: #faf5ea;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      text-align: center;
+    }
+
     .canvas-wrap {
       position: relative;
       width: 100%;
@@ -392,7 +404,6 @@
       <div class="sticker-list" id="stickerList">아직 없어요</div>
     </div>
 
-    <!-- 한글 패널 -->
     <section class="panel active" id="panel-ko">
       <div class="sub-selector">
         <button class="btn primary" id="koConsBtn">자음 전체 (ㄱ~ㅎ)</button>
@@ -404,7 +415,7 @@
           <div class="word-badge">
             <div class="big-char" id="koChar">ㄱ</div>
             <div>
-              <div class="word-text" id="koWord">기역 · 기차</div>
+              <div class="word-text" id="koWord">기역 · 🚂 기차</div>
               <div class="sub-note" id="koHint">점선과 번호를 따라 천천히 그려보세요</div>
             </div>
           </div>
@@ -413,6 +424,7 @@
         <div class="canvas-wrap">
           <canvas id="traceCanvas" width="560" height="560"></canvas>
         </div>
+        <div class="stroke-guide" id="koStrokeGuide">① 가로로 긋고 아래로 꺾기</div>
         <div class="action-row">
           <button class="btn" id="clearCanvasBtn">지우기</button>
           <button class="btn primary" id="completeTraceBtn">다 썼어요! ⭐</button>
@@ -421,7 +433,6 @@
       </div>
     </section>
 
-    <!-- 영어 패널 -->
     <section class="panel" id="panel-en">
       <div class="chip-group" id="enChips"></div>
       <div class="sketch-card">
@@ -446,7 +457,6 @@
       </div>
     </section>
 
-    <!-- 더하기 패널 -->
     <section class="panel" id="panel-math">
       <div class="sketch-card math-box">
         <div class="sub-note">그림을 하나씩 눌러 세어본 뒤 정답 숫자를 골라보세요!</div>
@@ -495,7 +505,7 @@
       { char: 'ㅏ', name: '아', word: '아기', emoji: '👶' },
       { char: 'ㅑ', name: '야', word: '야구', emoji: '⚾' },
       { char: 'ㅓ', name: '어', word: '어항', emoji: '🐠' },
-      { char: '여', name: '여', word: '여우', emoji: '🦊', display: 'ㅕ' },
+      { char: 'ㅕ', name: '여', word: '여우', emoji: '🦊' },
       { char: 'ㅗ', name: '오', word: '오이', emoji: '🥒' },
       { char: 'ㅛ', name: '요', word: '요구르트', emoji: '🥛' },
       { char: 'ㅜ', name: '우', word: '우유', emoji: '🍼' },
@@ -503,8 +513,33 @@
       { char: 'ㅡ', name: '으', word: '으뜸', emoji: '🥇' },
       { char: 'ㅣ', name: '이', word: '이빨', emoji: '🦷' }
     ];
-    KO_VOWELS[3].char = 'ㅕ';
-    KO_VOWELS[3].word = '여우';
+
+    const KO_STROKES = {
+      'ㄱ': ['① 가로로 긋고 아래로 꺾기'],
+      'ㄴ': ['① 아래로 내렸다가 오른쪽으로 꺾기'],
+      'ㄷ': ['① 위 가로획', '② 세로+아래 가로획'],
+      'ㄹ': ['① ㄱ 모양', '② ㄴ 모양'],
+      'ㅁ': ['① 왼쪽 세로', '② 위·오른쪽', '③ 아래 닫기'],
+      'ㅂ': ['① 왼쪽 세로', '② 오른쪽 세로', '③ 가로 연결'],
+      'ㅅ': ['① 왼쪽 사선', '② 오른쪽 사선'],
+      'ㅇ': ['① 위에서 시계 반대 방향으로 한 바퀴'],
+      'ㅈ': ['① 위 가로획', '② 왼쪽·오른쪽 사선'],
+      'ㅊ': ['① 꼭지점', '② ㅈ 모양'],
+      'ㅋ': ['① ㄱ 모양', '② 가운데 가로획'],
+      'ㅌ': ['① 위·가운데 가로', '② ㄴ 모양'],
+      'ㅍ': ['① 위 가로', '② 세로 2개', '③ 아래 가로'],
+      'ㅎ': ['① 위 가로·점', '② ㅇ 모양'],
+      'ㅏ': ['① 세로획', '② 오른쪽 가로획'],
+      'ㅑ': ['① 세로획', '② 가로획 2개'],
+      'ㅓ': ['① 왼쪽 가로획', '② 세로획'],
+      'ㅕ': ['① 가로획 2개', '② 세로획'],
+      'ㅗ': ['① 위 짧은 세로', '② 가로획'],
+      'ㅛ': ['① 세로 2개', '② 가로획'],
+      'ㅜ': ['① 가로획', '② 아래 세로획'],
+      'ㅠ': ['① 가로획', '② 세로 2개'],
+      'ㅡ': ['① 왼쪽에서 오른쪽 가로획'],
+      'ㅣ': ['① 위에서 아래 세로획']
+    };
 
     const EN_LETTERS = [
       ['A', 'Apple', '사과'], ['B', 'Bear', '곰'], ['C', 'Cat', '고양이'],
@@ -559,7 +594,6 @@
       showToast(s + ' 스티커를 받았어요!');
     }
 
-    // 탭 전환
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -569,13 +603,11 @@
       });
     });
 
-    // 소리 토글
     document.getElementById('soundToggle').addEventListener('click', (e) => {
       soundOn = !soundOn;
       e.target.textContent = soundOn ? '🔊 소리 켜짐' : '🔇 소리 꺼짐';
     });
 
-    // 2초 길게 누르기 스티커 초기화
     const resetBtn = document.getElementById('resetStickersBtn');
     const resetFill = document.getElementById('resetFill');
     let holdTimer = null;
@@ -612,13 +644,33 @@
     resetBtn.addEventListener('pointerleave', cancelHold);
     resetBtn.addEventListener('pointercancel', cancelHold);
 
-    // 캔버스 드로잉 도우미
-    function setupCanvas(canvas, getGuideChar) {
+    function drawStrokeBadges(ctx, char) {
+      const strokes = KO_STROKES[char];
+      if (!strokes) return;
+      ctx.save();
+      strokes.forEach((_, idx) => {
+        const x = 42;
+        const y = 46 + idx * 38;
+        ctx.fillStyle = '#3b7ea1';
+        ctx.beginPath();
+        ctx.arc(x, y, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = '800 16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(idx + 1), x, y + 1);
+      });
+      ctx.restore();
+    }
+
+    function setupCanvas(canvas, getGuideChar, showBadges = false) {
       const ctx = canvas.getContext('2d');
       let drawing = false;
       let last = null;
 
       function drawGuide() {
+        const ch = getGuideChar();
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.save();
         ctx.font = '800 320px "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
@@ -627,10 +679,11 @@
         ctx.setLineDash([14, 14]);
         ctx.strokeStyle = '#d3c5ad';
         ctx.lineWidth = 6;
-        ctx.strokeText(getGuideChar(), canvas.width / 2, canvas.height / 2 + 18);
+        ctx.strokeText(ch, canvas.width / 2, canvas.height / 2 + 18);
         ctx.fillStyle = 'rgba(224, 109, 83, 0.08)';
-        ctx.fillText(getGuideChar(), canvas.width / 2, canvas.height / 2 + 18);
+        ctx.fillText(ch, canvas.width / 2, canvas.height / 2 + 18);
         ctx.restore();
+        if (showBadges) drawStrokeBadges(ctx, ch);
       }
 
       function getPos(e) {
@@ -677,9 +730,9 @@
     const koCanvas = setupCanvas(document.getElementById('traceCanvas'), () => {
       const arr = koMode === 'cons' ? KO_CONSONANTS : KO_VOWELS;
       return arr[koIndex].char;
-    });
+    }, true);
 
-    const enCanvas = setupCanvas(document.getElementById('enCanvas'), () => EN_LETTERS[enIndex][0]);
+    const enCanvas = setupCanvas(document.getElementById('enCanvas'), () => EN_LETTERS[enIndex][0], false);
 
     function renderKoChips() {
       const arr = koMode === 'cons' ? KO_CONSONANTS : KO_VOWELS;
@@ -702,6 +755,8 @@
       const item = arr[koIndex];
       document.getElementById('koChar').textContent = item.char;
       document.getElementById('koWord').textContent = `${item.name} · ${item.emoji} ${item.word}`;
+      const strokes = KO_STROKES[item.char] || [];
+      document.getElementById('koStrokeGuide').textContent = strokes.join('  /  ');
       renderKoChips();
       koCanvas.clear();
       speak(`${item.name}, ${item.word}`, 'ko-KR');
@@ -778,7 +833,6 @@
       updateEn();
     });
 
-    // 숫자 더하기
     const KO_NUMS = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
     let targetSum = 3;
 
