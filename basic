@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>작은 손가락 놀이터 - 획순서 & 더하기</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-paper: #FFFBF2;
+      --paper-dot: #EFE6D5;
+      --card-bg: #FFFFFF;
+      --text-main: #4A3F35;
+      --accent-coral: #FF8A80;
+      --accent-mint: #80CBC4;
+      --accent-sky: #81D4FA;
+      --accent-yellow: #FFD54F;
+      --accent-lavender: #CE93D8;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: 'Jua', 'Fredoka', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-paper);
+      background-image: radial-gradient(var(--paper-dot) 1.5px, transparent 1.5px);
+      background-size: 24px 24px;
+      color: var(--text-main);
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .font-en {
+      font-family: 'Fredoka', 'Jua', sans-serif;
+    }
+
+    .btn-bouncy {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+      box-shadow: 0 4px 0 rgba(74, 63, 53, 0.14);
+    }
+
+    .btn-bouncy:active {
+      transform: translateY(3px) scale(0.97);
+      box-shadow: 0 1px 0 rgba(74, 63, 53, 0.14);
+    }
+
+    .canvas-container {
+      touch-action: none;
+      position: relative;
+      background: #FFFEFA;
+      background-image:
+        linear-gradient(to right, rgba(200, 185, 160, 0.28) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(200, 185, 160, 0.28) 1px, transparent 1px);
+      background-size: 50% 50%;
+    }
+
+    .canvas-crosshair::before,
+    .canvas-crosshair::after {
+      content: '';
+      position: absolute;
+      pointer-events: none;
+      border-style: dashed;
+      border-color: rgba(180, 165, 140, 0.45);
+    }
+
+    .canvas-crosshair::before {
+      top: 50%;
+      left: 8%;
+      right: 8%;
+      border-top-width: 2px;
+    }
+
+    .canvas-crosshair::after {
+      left: 50%;
+      top: 8%;
+      bottom: 8%;
+      border-left-width: 2px;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.6); opacity: 0; }
+      70% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    @keyframes tapPop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.3) rotate(-6deg); }
+      100% { transform: scale(1.08); }
+    }
+
+    .animate-pop {
+      animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    .animate-float {
+      animation: floatSlow 2.6s ease-in-out infinite;
+    }
+
+    .counted-item {
+      animation: tapPop 0.3s ease-out forwards;
+      filter: drop-shadow(0 4px 6px rgba(255, 193, 7, 0.55));
+    }
+
+    .sticker-badge {
+      transition: transform 0.2s ease;
+    }
+    .sticker-badge.earned {
+      animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Hide scrollbar for horizontal item selector */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center px-3 py-3 sm:px-6 sm:py-5">
+
+  <!-- Top Header: Title, Today's Stickers, Sound Toggle -->
+  <header class="w-full max-w-3xl flex flex-wrap items-center justify-between gap-3 bg-white/90 backdrop-blur rounded-3xl px-4 py-3 sm:px-6 shadow-sm border-2 border-[#EFE6D5] mb-4">
+    <div class="flex items-center gap-2.5">
+      <div class="w-11 h-11 rounded-2xl bg-[#FFE082] flex items-center justify-center text-2xl shadow-inner">
+        🖍️
+      </div>
+      <div>
+        <h1 class="text-xl sm:text-2xl leading-none text-[#4A3F35]">작은 손가락 놀이터</h1>
+        <p class="text-xs sm:text-sm text-[#8D7B68] mt-0.5">천천히 따라 쓰고, 톡톡 세어보아요</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 sm:gap-3 ml-auto">
+      <!-- Sticker Tracker -->
+      <div class="flex items-center gap-1.5 bg-[#FFF8E1] border-2 border-[#FFE082] rounded-2xl px-3 py-1.5" title="오늘의 스티커">
+        <span class="text-lg">⭐</span>
+        <span class="text-sm sm:text-base text-[#7A5C00]">오늘의 스티커</span>
+        <span id="sticker-count" class="text-lg sm:text-xl text-[#E65100] font-bold ml-1 min-w-[1.5rem] text-center">0</span>
+      </div>
+
+      <!-- Sound Toggle -->
+      <button id="sound-toggle" type="button" class="btn-bouncy w-11 h-11 rounded-2xl bg-[#E0F2F1] border-2 border-[#80CBC4] flex items-center justify-center text-xl" aria-label="소리 켜기/끄기" title="소리 켜기/끄기">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Navigation Tabs -->
+  <nav class="w-full max-w-3xl grid grid-cols-3 gap-2 sm:gap-3 mb-4" aria-label="학습 메뉴">
+    <button type="button" data-tab="korean" class="tab-btn btn-bouncy rounded-2xl sm:rounded-3xl py-3 sm:py-3.5 px-2 text-base sm:text-xl border-2 flex items-center justify-center gap-1.5 sm:gap-2 bg-[#FF8A80] border-[#E57373] text-white">
+      <span class="text-xl sm:text-2xl">가</span>
+      <span>한글</span>
+    </button>
+    <button type="button" data-tab="english" class="tab-btn btn-bouncy rounded-2xl sm:rounded-3xl py-3 sm:py-3.5 px-2 text-base sm:text-xl border-2 flex items-center justify-center gap-1.5 sm:gap-2 bg-white border-[#81D4FA] text-[#4A3F35]">
+      <span class="text-xl sm:text-2xl font-en font-bold text-[#29B6F6]">A</span>
+      <span>영어</span>
+    </button>
+    <button type="button" data-tab="math" class="tab-btn btn-bouncy rounded-2xl sm:rounded-3xl py-3 sm:py-3.5 px-2 text-base sm:text-xl border-2 flex items-center justify-center gap-1.5 sm:gap-2 bg-white border-[#80CBC4] text-[#4A3F35]">
+      <span class="text-xl sm:text-2xl">🍎</span>
+      <span>숫자 더하기</span>
+    </button>
+  </nav>
+
+  <!-- Main Content Area -->
+  <main class="w-full max-w-3xl flex-1 flex flex-col items-center">
+
+    <!-- TRACING VIEW (Shared for Korean & English) -->
+    <section id="tracing-section" class="w-full bg-white/95 rounded-[2rem] p-4 sm:p-6 shadow-md border-2 border-[#EFE6D5] flex flex-col items-center">
+      <!-- Item Selector Strip -->
+      <div id="item-strip" class="w-full flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-3 justify-start sm:justify-center">
+        <!-- Buttons injected by JS -->
+      </div>
+
+      <!-- Prompt Header -->
+      <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
+        <div class="flex items-center gap-2">
+          <span id="trace-label-badge" class="px-3 py-1 rounded-full bg-[#FFF3E0] text-[#E65100] text-sm sm:text-base border border-[#FFCC80]">
+            한글 자음
+          </span>
+          <span id="trace-instruction" class="text-base sm:text-lg text-[#5D4E40]">
+            1번 동그라미부터 천천히 따라 써요!
+          </span>
+        </div>
+        <button id="listen-btn" type="button" class="btn-bouncy px-3.5 py-1.5 rounded-2xl bg-[#E1F5FE] border-2 border-[#81D4FA] text-[#0277BD] text-sm sm:text-base flex items-center gap-1.5">
+          <span>🔉</span>
+          <span>소리 듣기</span>
+        </button>
+      </div>
+
+      <!-- Canvas Wrapper -->
+      <div class="relative w-full max-w-[360px] sm:max-w-[400px] aspect-square rounded-[2rem] border-4 border-[#EFE6D5] overflow-hidden shadow-inner canvas-container canvas-crosshair">
+        <canvas id="trace-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+
+        <!-- Gentle Hint Toast inside canvas -->
+        <div id="canvas-hint" class="pointer-events-none opacity-0 transition-opacity duration-200 absolute bottom-3 left-1/2 -translate-x-1/2 bg-[#FFF8E1]/95 border-2 border-[#FFD54F] text-[#7A5C00] px-4 py-1.5 rounded-full text-sm sm:text-base shadow-sm whitespace-nowrap">
+          번호 순서대로 따라 써볼까요?
+        </div>
+      </div>
+
+      <!-- Stroke Progress Dots -->
+      <div id="stroke-progress" class="flex items-center justify-center gap-2 mt-4">
+        <!-- Dots injected by JS -->
+      </div>
+
+      <!-- Controls -->
+      <div class="w-full max-w-[420px] grid grid-cols-3 gap-3 mt-5">
+        <button id="prev-btn" type="button" class="btn-bouncy py-3 rounded-2xl bg-[#F5F5F5] border-2 border-[#E0E0E0] text-[#5D4E40] text-base sm:text-lg flex items-center justify-center gap-1">
+          <span>◀</span>
+          <span>이전</span>
+        </button>
+        <button id="reset-btn" type="button" class="btn-bouncy py-3 rounded-2xl bg-[#FFF8E1] border-2 border-[#FFE082] text-[#7A5C00] text-base sm:text-lg flex items-center justify-center gap-1">
+          <span>↺</span>
+          <span>다시 쓰기</span>
+        </button>
+        <button id="next-btn" type="button" class="btn-bouncy py-3 rounded-2xl bg-[#E0F2F1] border-2 border-[#80CBC4] text-[#00695C] text-base sm:text-lg flex items-center justify-center gap-1">
+          <span>다음</span>
+          <span>▶</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- MATH VIEW (Visual Number Addition) -->
+    <section id="math-section" class="hidden w-full bg-white/95 rounded-[2rem] p-4 sm:p-6 shadow-md border-2 border-[#EFE6D5] flex flex-col items-center">
+      <!-- Problem Selector Strip -->
+      <div id="math-strip" class="w-full flex items-center gap-2 overflow-x-auto no-scrollbar pb-2 mb-3 justify-start sm:justify-center">
+        <!-- Buttons injected by JS -->
+      </div>
+
+      <div class="w-full flex items-center justify-between gap-2 mb-4 px-1">
+        <span class="px-3 py-1 rounded-full bg-[#E0F2F1] text-[#00695C] text-sm sm:text-base border border-[#80CBC4]">
+          그림을 톡톡 눌러 세어봐요!
+        </span>
+        <button id="math-listen-btn" type="button" class="btn-bouncy px-3.5 py-1.5 rounded-2xl bg-[#E1F5FE] border-2 border-[#81D4FA] text-[#0277BD] text-sm sm:text-base flex items-center gap-1.5">
+          <span>🔉</span>
+          <span>문제 듣기</span>
+        </button>
+      </div>
+
+      <!-- Visual Equation Stage -->
+      <div class="w-full bg-[#FFFDF7] border-3 border-[#EFE6D5] rounded-[2rem] p-4 sm:p-6 flex flex-col items-center gap-4 shadow-inner">
+        <div class="w-full flex flex-wrap items-center justify-center gap-3 sm:gap-5">
+          <!-- Left Group -->
+          <div class="flex flex-col items-center gap-2">
+            <div id="math-left-group" class="min-w-[110px] sm:min-w-[140px] min-h-[100px] sm:min-h-[120px] bg-white rounded-3xl border-2 border-[#FFCCBC] p-3 flex flex-wrap items-center justify-center gap-2 shadow-sm">
+              <!-- Tappable Emojis -->
+            </div>
+            <span id="math-left-num" class="text-3xl sm:text-4xl text-[#E65100] font-en font-bold">2</span>
+          </div>
+
+          <span class="text-4xl sm:text-5xl text-[#8D7B68] font-en font-bold">+</span>
+
+          <!-- Right Group -->
+          <div class="flex flex-col items-center gap-2">
+            <div id="math-right-group" class="min-w-[110px] sm:min-w-[140px] min-h-[100px] sm:min-h-[120px] bg-white rounded-3xl border-2 border-[#B3E5FC] p-3 flex flex-wrap items-center justify-center gap-2 shadow-sm">
+              <!-- Tappable Emojis -->
+            </div>
+            <span id="math-right-num" class="text-3xl sm:text-4xl text-[#0277BD] font-en font-bold">1</span>
+          </div>
+
+          <span class="text-4xl sm:text-5xl text-[#8D7B68] font-en font-bold">=</span>
+
+          <!-- Answer Box -->
+          <div class="flex flex-col items-center gap-2">
+            <div id="math-answer-box" class="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-[#FFF8E1] border-4 border-dashed border-[#FFD54F] flex items-center justify-center text-4xl sm:text-5xl text-[#E65100] font-en font-bold">
+              ?
+            </div>
+            <span id="math-count-bubble" class="text-sm sm:text-base text-[#8D7B68] h-6">몇 개일까요?</span>
+          </div>
+        </div>
+
+        <p id="math-feedback" class="text-base sm:text-lg text-[#5D4E40] h-7 text-center">
+          모두 합치면 몇 개인지 아래 숫자를 눌러보세요!
+        </p>
+
+        <!-- 3 Big Choice Buttons -->
+        <div id="math-choices" class="w-full max-w-[380px] grid grid-cols-3 gap-3 sm:gap-4 mt-1">
+          <!-- Buttons injected by JS -->
+        </div>
+      </div>
+
+      <!-- Math Controls -->
+      <div class="w-full max-w-[420px] grid grid-cols-3 gap-3 mt-5">
+        <button id="math-prev-btn" type="button" class="btn-bouncy py-3 rounded-2xl bg-[#F5F5F5] border-2 border-[#E0E0E0] text-[#5D4E40] text-base sm:text-lg flex items-center justify-center gap-1">
+          <span>◀</span>
+          <span>이전</span>
+        </button>
+        <button id="math-reset-btn" type="button" class="btn-bouncy py-3 rounded-2xl bg-[#FFF8E1] border-2 border-[#FFE082] text-[#7A5C00] text-base sm:text-lg flex items-center justify-center gap-1">
+          <span>↺</span>
+          <span>다시 세기</span>
+        </button>
+        <button id="math-next-btn" type="button" class="btn-bouncy py-3 rounded-2xl bg-[#E0F2F1] border-2 border-[#80CBC4] text-[#00695C] text-base sm:text-lg flex items-center justify-center gap-1">
+          <span>다음</span>
+          <span>▶</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Gentle Sticker Collection Shelf -->
+    <section class="w-full max-w-3xl mt-4 bg-white/80 rounded-3xl px-4 py-3 border-2 border-[#EFE6D5] flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 text-sm sm:text-base text-[#7D6B5D]">
+        <span>🌟</span>
+        <span>모은 스티커:</span>
+      </div>
+      <div id="sticker-shelf" class="flex flex-wrap items-center gap-1 text-xl sm:text-2xl min-h-[2rem]">
+        <span class="text-sm text-[#B0A090]">글자를 쓰거나 더하기를 풀면 스티커가 모여요!</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- Completion Celebration Modal -->
+  <div id="celebration-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/30 backdrop-blur-[2px] p-4">
+    <div class="animate-pop w-full max-w-sm bg-white rounded-[2.5rem] p-6 sm:p-8 border-4 border-[#FFD54F] shadow-2xl flex flex-col items-center text-center">
+      <div class="text-sm sm:text-base px-3 py-1 rounded-full bg-[#FFF8E1] text-[#E65100] mb-2">
+        ⭐ 참 잘했어요! 스티커 +1 ⭐
+      </div>
+      <div id="modal-emoji" class="text-7xl sm:text-8xl my-2 animate-float">🎒</div>
+      <div id="modal-char" class="text-4xl sm:text-5xl text-[#4A3F35] font-bold">ㄱ</div>
+      <div id="modal-word" class="text-2xl sm:text-3xl text-[#FF7043] mt-1">기역! 가방</div>
+      <p id="modal-sub" class="text-base text-[#8D7B68] mt-1"></p>
+
+      <div class="w-full grid grid-cols-2 gap-3 mt-6">
+        <button id="modal-replay-btn" type="button" class="btn-bouncy py-3.5 rounded-2xl bg-[#FFF8E1] border-2 border-[#FFE082] text-[#7A5C00] text-lg">
+          ↺ 또 쓰기
+        </button>
+        <button id="modal-next-btn" type="button" class="btn-bouncy py-3.5 rounded-2xl bg-[#80CBC4] border-2 border-[#4DB6AC] text-white text-lg">
+          다음으로 ▶
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 1. DATA: Korean, English, and Math Starter Sets
+     * Stroke coordinates are normalized on a 0..100 square grid.
+     *************************************************************************/
+    const KOREAN_ITEMS = [
+      {
+        char: 'ㄱ',
+        name: '기역',
+        type: '한글 자음',
+        word: '가방',
+        emoji: '🎒',
+        tts: '기역! 가방 할 때 기역이에요!',
+        strokes: [
+          [[24, 28], [76, 28], [76, 78]]
+        ]
+      },
+      {
+        char: 'ㄴ',
+        name: '니은',
+        type: '한글 자음',
+        word: '나비',
+        emoji: '🦋',
+        tts: '니은! 나비 할 때 니은이에요!',
+        strokes: [
+          [[26, 24], [26, 74], [78, 74]]
+        ]
+      },
+      {
+        char: 'ㄷ',
+        name: '디귿',
+        type: '한글 자음',
+        word: '다람쥐',
+        emoji: '🐿️',
+        tts: '디귿! 다람쥐 할 때 디귿이에요!',
+        strokes: [
+          [[24, 24], [76, 24]],
+          [[24, 24], [24, 76], [78, 76]]
+        ]
+      },
+      {
+        char: 'ㄹ',
+        name: '리을',
+        type: '한글 자음',
+        word: '라면',
+        emoji: '🍜',
+        tts: '리을! 라면 할 때 리을이에요!',
+        strokes: [
+          [[24, 22], [74, 22], [74, 48]],
+          [[24, 48], [74, 48]],
+          [[24, 48], [24, 78], [78, 78]]
+        ]
+      },
+      {
+        char: 'ㅁ',
+        name: '미음',
+        type: '한글 자음',
+        word: '모자',
+        emoji: '👒',
+        tts: '미음! 모자 할 때 미음이에요!',
+        strokes: [
+          [[24, 24], [24, 76]],
+          [[24, 24], [76, 24], [76, 76]],
+          [[24, 76], [76, 76]]
+        ]
+      },
+      {
+        char: 'ㅏ',
+        name: '아',
+        type: '한글 모음',
+        word: '아기',
+        emoji: '👶',
+        tts: '아! 아기 할 때 아예요!',
+        strokes: [
+          [[40, 16], [40, 84]],
+          [[40, 50], [74, 50]]
+        ]
+      },
+      {
+        char: 'ㅓ',
+        name: '어',
+        type: '한글 모음',
+        word: '어머니',
+        emoji: '👩',
+        tts: '어! 어머니 할 때 어예요!',
+        strokes: [
+          [[26, 50], [60, 50]],
+          [[60, 16], [60, 84]]
+        ]
+      },
+      {
+        char: 'ㅗ',
+        name: '오',
+        type: '한글 모음',
+        word: '오리',
+        emoji: '🦆',
+        tts: '오! 오리 할 때 오예요!',
+        strokes: [
+          [[50, 26], [50, 62]],
+          [[18, 62], [82, 62]]
+        ]
+      },
+      {
+        char: 'ㅜ',
+        name: '우',
+        type: '한글 모음',
+        word: '우산',
+        emoji: '☂️',
+        tts: '우! 우산 할 때 우예요!',
+        strokes: [
+          [[18, 38], [82, 38]],
+          [[50, 38], [50, 76]]
+        ]
+      }
+    ];
+
+    const ENGLISH_ITEMS = [
+      {
+        char: 'A',
+        name: 'A',
+        type: '영어 알파벳',
+        word: 'Apple',
+        sub: '사과',
+        emoji: '🍎',
+        tts: 'A! Apple! 사과예요!',
+        ttsEn: 'A, Apple!',
+        strokes: [
+          [[50, 18], [22, 82]],
+          [[50, 18], [78, 82]],
+          [[32, 58], [68, 58]]
+        ]
+      },
+      {
+        char: 'B',
+        name: 'B',
+        type: '영어 알파벳',
+        word: 'Ball',
+        sub: '공',
+        emoji: '⚽',
+        tts: 'B! Ball! 공이에요!',
+        ttsEn: 'B, Ball!',
+        strokes: [
+          [[28, 18], [28, 82]],
+          [[28, 18], [58, 18], [72, 28], [72, 38], [58, 48], [28, 48]],
+          [[28, 48], [62, 48], [76, 58], [76, 72], [62, 82], [28, 82]]
+        ]
+      },
+      {
+        char: 'C',
+        name: 'C',
+        type: '영어 알파벳',
+        word: 'Cat',
+        sub: '고양이',
+        emoji: '🐱',
+        tts: 'C! Cat! 고양이예요!',
+        ttsEn: 'C, Cat!',
+        strokes: [
+          [[76, 30], [62, 20], [42, 20], [26, 34], [24, 50], [26, 66], [42, 80], [62, 80], [76, 70]]
+        ]
+      },
+      {
+        char: 'D',
+        name: 'D',
+        type: '영어 알파벳',
+        word: 'Dog',
+        sub: '강아지',
+        emoji: '🐶',
+        tts: 'D! Dog! 강아지예요!',
+        ttsEn: 'D, Dog!',
+        strokes: [
+          [[28, 18], [28, 82]],
+          [[28, 18], [56, 18], [74, 34], [76, 50], [74, 66], [56, 82], [28, 82]]
+        ]
+      },
+      {
+        char: 'E',
+        name: 'E',
+        type: '영어 알파벳',
+        word: 'Elephant',
+        sub: '코끼리',
+        emoji: '🐘',
+        tts: 'E! Elephant! 코끼리예요!',
+        ttsEn: 'E, Elephant!',
+        strokes: [
+          [[30, 18], [30, 82]],
+          [[30, 18], [74, 18]],
+          [[30, 50], [66, 50]],
+          [[30, 82], [74, 82]]
+        ]
+      },
+      {
+        char: 'F',
+        name: 'F',
+        type: '영어 알파벳',
+        word: 'Fish',
+        sub: '물고기',
+        emoji: '🐟',
+        tts: 'F! Fish! 물고기예요!',
+        ttsEn: 'F, Fish!',
+        strokes: [
+          [[30, 18], [30, 82]],
+          [[30, 18], [74, 18]],
+          [[30, 50], [66, 50]]
+        ]
+      }
+    ];
+
+    const MATH_ITEMS = [
+      { a: 1, b: 1, emoji: '🍎', name: '사과', choices: [1, 2, 3] },
+      { a: 2, b: 1, emoji: '⭐', name: '별', choices: [2, 3, 4] },
+      { a: 2, b: 2, emoji: '🦕', name: '공룡', choices: [3, 4, 5] },
+      { a: 3, b: 1, emoji: '🚗', name: '자동차', choices: [3, 4, 5] },
+      { a: 3, b: 2, emoji: '🍓', name: '딸기', choices: [4, 5, 6] },
+      { a: 4, b: 1, emoji: '🐶', name: '강아지', choices: [4, 5, 6] },
+      { a: 3, b: 3, emoji: '🎈', name: '풍선', choices: [5, 6, 7] },
+      { a: 4, b: 2, emoji: '🍪', name: '쿠키', choices: [5, 6, 7] }
+    ];
+
+    const KOREAN_NUMBERS = ['', '하나', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'];
+    const RAINBOW_COLORS = ['#FF8A80', '#FFB74D', '#FFD54F', '#81C784', '#4FC3F7', '#9575CD'];
+
+    /*************************************************************************
+     * 2. STATE
+     *************************************************************************/
+    let currentTab = 'korean'; // 'korean' | 'english' | 'math'
+    let currentIndex = 0;
+    let soundEnabled = true;
+    let stickersEarned = 0;
+    let completedSet = new Set(); // tracks e.g. 'korean-0', 'math-1'
+
+    // Tracing state
+    let currentStrokeIdx = 0;
+    let isDrawing = false;
+    let activeStrokePoints = [];
+    let progressAlongStroke = 0; // index of next waypoint to reach
+    let canvasSize = 360;
+    let canvasCtx = null;
+
+    // Math state
+    let tappedCount = 0;
+    let mathSolved = false;
+
+    /*************************************************************************
+     * 3. GENTLE WEB AUDIO API & WEB SPEECH API (TTS)
+     *************************************************************************/
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration = 0.16, type = 'sine', volume = 0.12, delay = 0) {
+      if (!soundEnabled) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+        gain.gain.setValueAtTime(0.001, ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(volume, ctx.currentTime + delay + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay);
+        osc.stop(ctx.currentTime + delay + duration + 0.02);
+      } catch (e) {
+        // Ignore audio errors on restricted devices
+      }
+    }
+
+    function playStrokeCompleteSound() {
+      playTone(523.25, 0.15, 'triangle', 0.12, 0);
+      playTone(659.25, 0.22, 'triangle', 0.12, 0.08);
+    }
+
+    function playSoftBoop() {
+      playTone(220, 0.14, 'sine', 0.09, 0);
+    }
+
+    function playCelebrationChime() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, i) => {
+        playTone(n, 0.28, 'triangle', 0.12, i * 0.09);
+      });
+    }
+
+    function playTapPop(step = 1) {
+      const base = 392 + (step * 40);
+      playTone(Math.min(base, 880), 0.12, 'sine', 0.11, 0);
+    }
+
+    function speakText(text, lang = 'ko-KR') {
+      if (!soundEnabled || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = lang;
+        utter.rate = 0.88;
+        utter.pitch = 1.1;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        // Silently ignore TTS issues
+      }
+    }
+
+    /*************************************************************************
+     * 4. DOM REFERENCES
+     *************************************************************************/
+    const stickerCountEl = document.getElementById('sticker-count');
+    const stickerShelfEl = document.getElementById('sticker-shelf');
+    const soundToggleBtn = document.getElementById('sound-toggle');
+    const tabBtns = document.querySelectorAll('.tab-btn');
+
+    const tracingSection = document.getElementById('tracing-section');
+    const mathSection = document.getElementById('math-section');
+
+    const itemStripEl = document.getElementById('item-strip');
+    const traceLabelBadge = document.getElementById('trace-label-badge');
+    const traceInstruction = document.getElementById('trace-instruction');
+    const strokeProgressEl = document.getElementById('stroke-progress');
+    const canvas = document.getElementById('trace-canvas');
+    const canvasHint = document.getElementById('canvas-hint');
+
+    const mathStripEl = document.getElementById('math-strip');
+    const mathLeftGroup = document.getElementById('math-left-group');
+    const mathRightGroup = document.getElementById('math-right-group');
+    const mathLeftNum = document.getElementById('math-left-num');
+    const mathRightNum = document.getElementById('math-right-num');
+    const mathAnswerBox = document.getElementById('math-answer-box');
+    const mathCountBubble = document.getElementById('math-count-bubble');
+    const mathFeedback = document.getElementById('math-feedback');
+    const mathChoicesEl = document.getElementById('math-choices');
+
+    const modal = document.getElementById('celebration-modal');
+    const modalEmoji = document.getElementById('modal-emoji');
+    const modalChar = document.getElementById('modal-char');
+    const modalWord = document.getElementById('modal-word');
+    const modalSub = document.getElementById('modal-sub');
+
+    /*************************************************************************
+     * 5. HELPERS: Stickers & Hints
+     *************************************************************************/
+    function awardSticker(emoji = '⭐') {
+      stickersEarned += 1;
+      stickerCountEl.textContent = String(stickersEarned);
+      if (stickersEarned === 1) {
+        stickerShelfEl.innerHTML = '';
+      }
+      const span = document.createElement('span');
+      span.className = 'sticker-badge earned';
+      span.textContent = emoji;
+      stickerShelfEl.appendChild(span);
+    }
+
+    let hintTimeout = null;
+    function showCanvasHint(msg) {
+      canvasHint.textContent = msg;
+      canvasHint.style.opacity = '1';
+      clearTimeout(hintTimeout);
+      hintTimeout = setTimeout(() => {
+        canvasHint.style.opacity = '0';
+      }, 1500);
+    }
+
+    function getCurrentList() {
+      if (currentTab === 'korean') return KOREAN_ITEMS;
+      if (currentTab === 'english') return ENGLISH_ITEMS;
+      return MATH_ITEMS;
+    }
+
+    function interpolateStroke(points, stepsPerSegment = 8) {
+      const dense = [];
+      for (let i = 0; i < points.length - 1; i++) {
+        const [x1, y1] = points[i];
+        const [x2, y2] = points[i + 1];
+        for (let s = 0; s < stepsPerSegment; s++) {
+          const t = s / stepsPerSegment;
+          dense.push([x1 + (x2 - x1) * t, y1 + (y2 - y1) * t]);
+        }
+      }
+      dense.push(points[points.length - 1]);
+      return dense;
+    }
+
+    /*************************************************************************
+     * 6. CANVAS SETUP & DRAWING
+     *************************************************************************/
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvasSize = Math.max(240, Math.floor(rect.width));
+      canvas.width = canvasSize * dpr;
+      canvas.height = canvasSize * dpr;
+      canvasCtx = canvas.getContext('2d');
+      canvasCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      renderTracingScene();
+    }
+
+    function toPx(pt) {
+      return [(pt[0] / 100) * canvasSize, (pt[1] / 100) * canvasSize];
+    }
+
+    function renderTracingScene() {
+      if (!canvasCtx || currentTab === 'math') return;
+      const ctx = canvasCtx;
+      const list = getCurrentList();
+      const item = list[currentIndex];
+      ctx.clearRect(0, 0, canvasSize, canvasSize);
+
+      // 1. Draw faint outline of full character
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#EFE6D5';
+      ctx.lineWidth = Math.max(26, canvasSize * 0.088);
+      item.strokes.forEach(stroke => {
+        ctx.beginPath();
+        stroke.forEach((pt, idx) => {
+          const [x, y] = toPx(pt);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // 2. Draw completed strokes in warm pastel colors
+      item.strokes.forEach((stroke, sIdx) => {
+        if (sIdx < currentStrokeIdx) {
+          ctx.save();
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = RAINBOW_COLORS[sIdx % RAINBOW_COLORS.length];
+          ctx.lineWidth = Math.max(22, canvasSize * 0.072);
+          ctx.beginPath();
+          stroke.forEach((pt, idx) => {
+            const [x, y] = toPx(pt);
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+          ctx.restore();
+        }
+      });
+
+      // 3. Draw current active stroke guide (dashed line + direction arrow)
+      if (currentStrokeIdx < item.strokes.length) {
+        const stroke = item.strokes[currentStrokeIdx];
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.setLineDash([8, 10]);
+        ctx.strokeStyle = '#8D7B68';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        stroke.forEach((pt, idx) => {
+          const [x, y] = toPx(pt);
+          if (idx === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+        ctx.restore();
+
+        // Arrowhead near end of stroke
+        if (stroke.length >= 2) {
+          const [x1, y1] = toPx(stroke[stroke.length - 2]);
+          const [x2, y2] = toPx(stroke[stroke.length - 1]);
+          const angle = Math.atan2(y2 - y1, x2 - x1);
+          const headLen = 14;
+          ctx.save();
+          ctx.strokeStyle = '#FF8A80';
+          ctx.lineWidth = 4;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+          ctx.lineTo(x2, y2);
+          ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // 4. Draw user's active rainbow crayon trail
+      if (activeStrokePoints.length > 1) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.lineWidth = Math.max(20, canvasSize * 0.068);
+        for (let i = 1; i < activeStrokePoints.length; i++) {
+          ctx.strokeStyle = RAINBOW_COLORS[(i >> 2) % RAINBOW_COLORS.length];
+          ctx.beginPath();
+          ctx.moveTo(activeStrokePoints[i - 1].x, activeStrokePoints[i - 1].y);
+          ctx.lineTo(activeStrokePoints[i].x, activeStrokePoints[i].y);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 5. Draw numbered start circles for remaining strokes
+      const pulse = 1 + 0.14 * Math.sin(Date.now() / 220);
+      item.strokes.forEach((stroke, sIdx) => {
+        if (sIdx < currentStrokeIdx) return;
+        const [sx, sy] = toPx(stroke[0]);
+        const isActive = sIdx === currentStrokeIdx;
+        const radius = (isActive ? 17 : 13) * (isActive ? pulse : 1);
+
+        ctx.save();
+        if (isActive) {
+          ctx.beginPath();
+          ctx.arc(sx, sy, radius + 7, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255, 138, 128, 0.25)';
+          ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = isActive ? '#FF8A80' : '#D7CCC8';
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.stroke();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `bold ${isActive ? 16 : 13}px Fredoka, Jua, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(sIdx + 1), sx, sy + 1);
+        ctx.restore();
+      });
+    }
+
+    // Gentle animation loop for pulsing active stroke indicator
+    function pulseLoop() {
+      if (currentTab !== 'math' && !modal.classList.contains('flex')) {
+        const item = getCurrentList()[currentIndex];
+        if (item && currentStrokeIdx < item.strokes.length) {
+          renderTracingScene();
+        }
+      }
+      requestAnimationFrame(pulseLoop);
+    }
+
+    /*************************************************************************
+     * 7. POINTER EVENTS FOR TRACING (Touch + Mouse)
+     *************************************************************************/
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: e.clientX - rect.left,
+        y: e.clientY - rect.top
+      };
+    }
+
+    let denseWaypoints = [];
+    function prepareCurrentStroke() {
+      const item = getCurrentList()[currentIndex];
+      if (!item || currentStrokeIdx >= item.strokes.length) {
+        denseWaypoints = [];
+        return;
+      }
+      denseWaypoints = interpolateStroke(item.strokes[currentStrokeIdx], 7).map(pt => {
+        const [x, y] = toPx(pt);
+        return { x, y };
+      });
+      progressAlongStroke = 0;
+    }
+
+    function dist(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (currentTab === 'math') return;
+      getAudioCtx();
+      const item = getCurrentList()[currentIndex];
+      if (!item || currentStrokeIdx >= item.strokes.length) return;
+
+      canvas.setPointerCapture(e.pointerId);
+      const pos = getPointerPos(e);
+      prepareCurrentStroke();
+      const startPt = denseWaypoints[0];
+      const tolerance = canvasSize * 0.16; // forgiving for 5-year-old fingers
+
+      if (dist(pos, startPt) <= tolerance) {
+        isDrawing = true;
+        activeStrokePoints = [pos];
+        progressAlongStroke = 1;
+        renderTracingScene();
+      } else {
+        playSoftBoop();
+        showCanvasHint(`${currentStrokeIdx + 1}번 동그라미에서 시작해요!`);
+      }
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!isDrawing) return;
+      const pos = getPointerPos(e);
+      activeStrokePoints.push(pos);
+
+      const tolerance = canvasSize * 0.16;
+      // Advance along waypoints generously
+      while (
+        progressAlongStroke < denseWaypoints.length &&
+        dist(pos, denseWaypoints[progressAlongStroke]) <= tolerance
+      ) {
+        progressAlongStroke++;
+      }
+
+      renderTracingScene();
+
+      // Complete stroke if reached near the end
+      if (progressAlongStroke >= denseWaypoints.length - 1) {
+        isDrawing = false;
+        activeStrokePoints = [];
+        currentStrokeIdx++;
+        playStrokeCompleteSound();
+        updateStrokeProgressDots();
+
+        const item = getCurrentList()[currentIndex];
+        if (currentStrokeIdx >= item.strokes.length) {
+          onLetterCompleted(item);
+        } else {
+          traceInstruction.textContent = `${currentStrokeIdx + 1}번 동그라미부터 따라 써요!`;
+          renderTracingScene();
+        }
+      }
+    });
+
+    function endStroke() {
+      if (!isDrawing) return;
+      isDrawing = false;
+      activeStrokePoints = [];
+      progressAlongStroke = 0;
+      renderTracingScene();
+    }
+
+    canvas.addEventListener('pointerup', endStroke);
+    canvas.addEventListener('pointercancel', endStroke);
+
+    function onLetterCompleted(item) {
+      playCelebrationChime();
+      const key = `${currentTab}-${currentIndex}`;
+      const isNew = !completedSet.has(key);
+      completedSet.add(key);
+      awardSticker(item.emoji || '⭐');
+      renderItemStrip();
+      renderTracingScene();
+
+      modalEmoji.textContent = item.emoji;
+      modalChar.textContent = item.char;
+      modalWord.textContent = currentTab === 'korean' ? `${item.name}! ${item.word}` : `${item.word}`;
+      modalSub.textContent = currentTab === 'english' ? item.sub : '';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      setTimeout(() => {
+        speakText(item.tts, 'ko-KR');
+      }, 250);
+    }
+
+    /*************************************************************************
+     * 8. UI RENDERING: TABS, TRACING, MATH
+     *************************************************************************/
+    function updateStrokeProgressDots() {
+      const item = getCurrentList()[currentIndex];
+      strokeProgressEl.innerHTML = '';
+      item.strokes.forEach((_, idx) => {
+        const dot = document.createElement('div');
+        const done = idx < currentStrokeIdx;
+        dot.className = `w-4 h-4 rounded-full transition-all duration-200 ${
+          done ? 'bg-[#80CBC4] scale-110' : idx === currentStrokeIdx ? 'bg-[#FF8A80] scale-125' : 'bg-[#EFE6D5]'
+        }`;
+        strokeProgressEl.appendChild(dot);
+      });
+    }
+
+    function renderItemStrip() {
+      const list = getCurrentList();
+      itemStripEl.innerHTML = '';
+      list.forEach((item, idx) => {
+        const btn = document.createElement('button');
+        const isCurrent = idx === currentIndex;
+        const isDone = completedSet.has(`${currentTab}-${idx}`);
+        btn.type = 'button';
+        btn.className = `btn-bouncy flex-shrink-0 w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border-2 text-xl sm:text-2xl flex items-center justify-center relative ${
+          currentTab === 'english' ? 'font-en font-bold' : ''
+        } ${
+          isCurrent
+            ? 'bg-[#FFE082] border-[#FFB300] text-[#4A3F35] scale-105'
+            : isDone
+            ? 'bg-[#E0F2F1] border-[#80CBC4] text-[#00695C]'
+            : 'bg-white border-[#EFE6D5] text-[#5D4E40]'
+        }`;
+        btn.textContent = item.char;
+        if (isDone) {
+          const star = document.createElement('span');
+          star.className = 'absolute -top-1.5 -right-1.5 text-xs';
+          star.textContent = '⭐';
+          btn.appendChild(star);
+        }
+        btn.addEventListener('click', () => {
+          currentIndex = idx;
+          loadTracingItem();
+        });
+        itemStripEl.appendChild(btn);
+      });
+    }
+
+    function loadTracingItem() {
+      const item = getCurrentList()[currentIndex];
+      currentStrokeIdx = 0;
+      activeStrokePoints = [];
+      isDrawing = false;
+      traceLabelBadge.textContent = item.type;
+      traceInstruction.textContent = `1번 동그라미부터 천천히 따라 써요!`;
+      renderItemStrip();
+      updateStrokeProgressDots();
+      resizeCanvas();
+      speakText(currentTab === 'korean' ? item.name : item.name, currentTab === 'korean' ? 'ko-KR' : 'en-US');
+    }
+
+    function renderMathStrip() {
+      mathStripEl.innerHTML = '';
+      MATH_ITEMS.forEach((item, idx) => {
+        const btn = document.createElement('button');
+        const isCurrent = idx === currentIndex;
+        const isDone = completedSet.has(`math-${idx}`);
+        btn.type = 'button';
+        btn.className = `btn-bouncy flex-shrink-0 px-3 h-11 rounded-2xl border-2 text-base sm:text-lg font-en font-bold flex items-center justify-center relative ${
+          isCurrent
+            ? 'bg-[#FFE082] border-[#FFB300] text-[#4A3F35]'
+            : isDone
+            ? 'bg-[#E0F2F1] border-[#80CBC4] text-[#00695C]'
+            : 'bg-white border-[#EFE6D5] text-[#5D4E40]'
+        }`;
+        btn.textContent = `${item.a}+${item.b}`;
+        btn.addEventListener('click', () => {
+          currentIndex = idx;
+          loadMathItem();
+        });
+        mathStripEl.appendChild(btn);
+      });
+    }
+
+    function createCountableEmoji(emoji) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'text-4xl sm:text-5xl p-1 rounded-2xl hover:bg-[#FFF8E1] transition-transform cursor-pointer';
+      btn.textContent = emoji;
+      btn.dataset.counted = 'false';
+      btn.addEventListener('click', () => {
+        getAudioCtx();
+        if (btn.dataset.counted === 'false') {
+          btn.dataset.counted = 'true';
+          tappedCount += 1;
+          btn.classList.add('counted-item');
+          playTapPop(tappedCount);
+          const word = KOREAN_NUMBERS[tappedCount] || String(tappedCount);
+          mathCountBubble.textContent = `${word}! (${tappedCount}개)`;
+          speakText(word, 'ko-KR');
+        } else {
+          playTapPop(1);
+        }
+      });
+      return btn;
+    }
+
+    function loadMathItem() {
+      const item = MATH_ITEMS[currentIndex];
+      const answer = item.a + item.b;
+      tappedCount = 0;
+      mathSolved = false;
+
+      renderMathStrip();
+      mathLeftGroup.innerHTML = '';
+      mathRightGroup.innerHTML = '';
+      for (let i = 0; i < item.a; i++) mathLeftGroup.appendChild(createCountableEmoji(item.emoji));
+      for (let i = 0; i < item.b; i++) mathRightGroup.appendChild(createCountableEmoji(item.emoji));
+
+      mathLeftNum.textContent = String(item.a);
+      mathRightNum.textContent = String(item.b);
+      mathAnswerBox.textContent = '?';
+      mathAnswerBox.className = 'w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-[#FFF8E1] border-4 border-dashed border-[#FFD54F] flex items-center justify-center text-4xl sm:text-5xl text-[#E65100] font-en font-bold';
+      mathCountBubble.textContent = '그림을 눌러 세어봐요';
+      mathFeedback.textContent = '모두 합치면 몇 개인지 아래 숫자를 눌러보세요!';
+
+      mathChoicesEl.innerHTML = '';
+      item.choices.forEach(num => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-bouncy py-4 sm:py-5 rounded-3xl bg-white border-3 border-[#81D4FA] text-3xl sm:text-4xl font-en font-bold text-[#0277BD]';
+        btn.textContent = String(num);
+        btn.addEventListener('click', () => {
+          if (mathSolved) return;
+          getAudioCtx();
+          if (num === answer) {
+            mathSolved = true;
+            mathAnswerBox.textContent = String(answer);
+            mathAnswerBox.className = 'animate-pop w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-[#E0F2F1] border-4 border-[#80CBC4] flex items-center justify-center text-4xl sm:text-5xl text-[#00695C] font-en font-bold';
+            mathFeedback.textContent = `정답이에요! ${item.a} 더하기 ${item.b}는 ${answer}!`;
+            btn.className = 'btn-bouncy py-4 sm:py-5 rounded-3xl bg-[#80CBC4] border-3 border-[#4DB6AC] text-3xl sm:text-4xl font-en font-bold text-white';
+
+            playCelebrationChime();
+            completedSet.add(`math-${currentIndex}`);
+            awardSticker(item.emoji);
+            renderMathStrip();
+
+            modalEmoji.textContent = item.emoji;
+            modalChar.textContent = `${item.a} + ${item.b} = ${answer}`;
+            modalWord.textContent = `${item.name} 모두 ${answer}개!`;
+            modalSub.textContent = '스스로 정말 잘 풀었어요!';
+            setTimeout(() => {
+              modal.classList.remove('hidden');
+              modal.classList.add('flex');
+              speakText(`정답이에요! ${item.a} 더하기 ${item.b}는 ${answer}!`, 'ko-KR');
+            }, 350);
+          } else {
+            playSoftBoop();
+            mathFeedback.textContent = '다시 한번 그림을 톡톡 눌러 세어볼까요?';
+            speakText('다시 한번 세어볼까요?', 'ko-KR');
+          }
+        });
+        mathChoicesEl.appendChild(btn);
+      });
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      currentIndex = 0;
+
+      tabBtns.forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        if (btn.dataset.tab === 'korean') {
+          btn.className = `tab-btn btn-bouncy rounded-2xl sm:rounded-3xl py-3 sm:py-3.5 px-2 text-base sm:text-xl border-2 flex items-center justify-center gap-1.5 sm:gap-2 ${
+            isActive ? 'bg-[#FF8A80] border-[#E57373] text-white' : 'bg-white border-[#FFCDD2] text-[#4A3F35]'
+          }`;
+        } else if (btn.dataset.tab === 'english') {
+          btn.className = `tab-btn btn-bouncy rounded-2xl sm:rounded-3xl py-3 sm:py-3.5 px-2 text-base sm:text-xl border-2 flex items-center justify-center gap-1.5 sm:gap-2 ${
+            isActive ? 'bg-[#4FC3F7] border-[#29B6F6] text-white' : 'bg-white border-[#81D4FA] text-[#4A3F35]'
+          }`;
+        } else {
+          btn.className = `tab-btn btn-bouncy rounded-2xl sm:rounded-3xl py-3 sm:py-3.5 px-2 text-base sm:text-xl border-2 flex items-center justify-center gap-1.5 sm:gap-2 ${
+            isActive ? 'bg-[#80CBC4] border-[#4DB6AC] text-white' : 'bg-white border-[#80CBC4] text-[#4A3F35]'
+          }`;
+        }
+      });
+
+      if (tab === 'math') {
+        tracingSection.classList.add('hidden');
+        mathSection.classList.remove('hidden');
+        loadMathItem();
+      } else {
+        mathSection.classList.add('hidden');
+        tracingSection.classList.remove('hidden');
+        loadTracingItem();
+      }
+    }
+
+    /*************************************************************************
+     * 9. EVENT LISTENERS
+     *************************************************************************/
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        getAudioCtx();
+        switchTab(btn.dataset.tab);
+      });
+    });
+
+    soundToggleBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundToggleBtn.textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) {
+        getAudioCtx();
+        playTone(523.25, 0.12);
+      } else if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    });
+
+    document.getElementById('listen-btn').addEventListener('click', () => {
+      const item = getCurrentList()[currentIndex];
+      speakText(item.tts, 'ko-KR');
+    });
+
+    document.getElementById('reset-btn').addEventListener('click', () => {
+      currentStrokeIdx = 0;
+      activeStrokePoints = [];
+      isDrawing = false;
+      updateStrokeProgressDots();
+      traceInstruction.textContent = `1번 동그라미부터 천천히 따라 써요!`;
+      renderTracingScene();
+    });
+
+    document.getElementById('prev-btn').addEventListener('click', () => {
+      const list = getCurrentList();
+      currentIndex = (currentIndex - 1 + list.length) % list.length;
+      loadTracingItem();
+    });
+
+    document.getElementById('next-btn').addEventListener('click', () => {
+      const list = getCurrentList();
+      currentIndex = (currentIndex + 1) % list.length;
+      loadTracingItem();
+    });
+
+    // Math controls
+    document.getElementById('math-listen-btn').addEventListener('click', () => {
+      const item = MATH_ITEMS[currentIndex];
+      speakText(`${item.name} ${item.a}개 더하기 ${item.b}개는 모두 몇 개일까요?`, 'ko-KR');
+    });
+    document.getElementById('math-reset-btn').addEventListener('click', loadMathItem);
+    document.getElementById('math-prev-btn').addEventListener('click', () => {
+      currentIndex = (currentIndex - 1 + MATH_ITEMS.length) % MATH_ITEMS.length;
+      loadMathItem();
+    });
+    document.getElementById('math-next-btn').addEventListener('click', () => {
+      currentIndex = (currentIndex + 1) % MATH_ITEMS.length;
+      loadMathItem();
+    });
+
+    // Modal controls
+    document.getElementById('modal-replay-btn').addEventListener('click', () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      if (currentTab === 'math') loadMathItem();
+      else loadTracingItem();
+    });
+
+    document.getElementById('modal-next-btn').addEventListener('click', () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      const list = getCurrentList();
+      currentIndex = (currentIndex + 1) % list.length;
+      if (currentTab === 'math') loadMathItem();
+      else loadTracingItem();
+    });
+
+    window.addEventListener('resize', () => {
+      if (currentTab !== 'math') resizeCanvas();
+    });
+
+    window.addEventListener('load', () => {
+      switchTab('korean');
+      pulseLoop();
+    });
+  </script>
+</body>
+</html>
